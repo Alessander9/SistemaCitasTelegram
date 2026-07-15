@@ -68,8 +68,10 @@ export class ProfessionalsController {
 
   @Post()
   @ApiOperation({ summary: 'Registrar un nuevo profesional' })
-  @UsePipes(new ZodValidationPipe(CreateProfessionalSchema))
-  async create(@Request() req: any, @Body() data: CreateProfessionalDto) {
+  async create(
+    @Request() req: any,
+    @Body(new ZodValidationPipe(CreateProfessionalSchema)) data: CreateProfessionalDto,
+  ) {
     return this.professionalsService.create(req.user.clinicId, data as any);
   }
 
@@ -111,11 +113,10 @@ export class ProfessionalsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar la información de un profesional' })
-  @UsePipes(new ZodValidationPipe(UpdateProfessionalSchema))
   async update(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() data: any,
+    @Body(new ZodValidationPipe(UpdateProfessionalSchema)) data: any,
   ) {
     return this.professionalsService.update(req.user.clinicId, id, data);
   }
@@ -130,11 +131,10 @@ export class ProfessionalsController {
   @Post(':id/schedule')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Configurar la agenda semanal de un profesional' })
-  @UsePipes(new ZodValidationPipe(SetScheduleSchema))
   async setSchedule(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() scheduleItems: ScheduleItemDto[],
+    @Body(new ZodValidationPipe(SetScheduleSchema)) scheduleItems: ScheduleItemDto[],
   ) {
     return this.professionalsService.setSchedule(req.user.clinicId, id, scheduleItems);
   }
@@ -142,11 +142,10 @@ export class ProfessionalsController {
   // --- Holidays ---
   @Post(':id/holidays')
   @ApiOperation({ summary: 'Añadir un día festivo/vacación para un profesional' })
-  @UsePipes(new ZodValidationPipe(CreateHolidaySchema))
   async addHoliday(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() body: CreateHolidayDto,
+    @Body(new ZodValidationPipe(CreateHolidaySchema)) body: CreateHolidayDto,
   ) {
     return this.professionalsService.addHoliday(req.user.clinicId, id, body);
   }

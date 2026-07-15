@@ -55,8 +55,10 @@ export class TreatmentsController {
 
   @Post()
   @ApiOperation({ summary: 'Crear un nuevo tratamiento' })
-  @UsePipes(new ZodValidationPipe(CreateTreatmentSchema))
-  async create(@Request() req: any, @Body() data: CreateTreatmentDto) {
+  async create(
+    @Request() req: any,
+    @Body(new ZodValidationPipe(CreateTreatmentSchema)) data: CreateTreatmentDto,
+  ) {
     return this.treatmentsService.create(req.user.clinicId, data);
   }
 
@@ -74,11 +76,10 @@ export class TreatmentsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar un tratamiento existente' })
-  @UsePipes(new ZodValidationPipe(UpdateTreatmentSchema))
   async update(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() data: UpdateTreatmentDto,
+    @Body(new ZodValidationPipe(UpdateTreatmentSchema)) data: UpdateTreatmentDto,
   ) {
     return this.treatmentsService.update(req.user.clinicId, id, data);
   }

@@ -98,8 +98,10 @@ export class PatientsController {
 
   @Post()
   @ApiOperation({ summary: 'Registrar un nuevo paciente' })
-  @UsePipes(new ZodValidationPipe(CreatePatientSchema))
-  async create(@Request() req: any, @Body() data: CreatePatientDto) {
+  async create(
+    @Request() req: any,
+    @Body(new ZodValidationPipe(CreatePatientSchema)) data: CreatePatientDto,
+  ) {
     return this.patientsService.create(req.user.clinicId, data as any);
   }
 
@@ -117,11 +119,10 @@ export class PatientsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar datos de un paciente' })
-  @UsePipes(new ZodValidationPipe(UpdatePatientSchema))
   async update(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() data: any,
+    @Body(new ZodValidationPipe(UpdatePatientSchema)) data: any,
   ) {
     return this.patientsService.update(req.user.clinicId, id, data);
   }
@@ -138,11 +139,10 @@ export class PatientsController {
 
   @Post(':id/history')
   @ApiOperation({ summary: 'Registrar una consulta en la historia clínica del paciente' })
-  @UsePipes(new ZodValidationPipe(CreateClinicalHistorySchema))
   async createHistory(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() data: CreateClinicalHistoryDto,
+    @Body(new ZodValidationPipe(CreateClinicalHistorySchema)) data: CreateClinicalHistoryDto,
   ) {
     return this.patientsService.createHistory(req.user.clinicId, id, data as any);
   }
@@ -165,12 +165,11 @@ export class PatientsController {
 
   @Patch(':id/history/:historyId')
   @ApiOperation({ summary: 'Actualizar una consulta de la historia clínica' })
-  @UsePipes(new ZodValidationPipe(UpdateClinicalHistorySchema))
   async updateHistory(
     @Request() req: any,
     @Param('id') id: string,
     @Param('historyId') historyId: string,
-    @Body() data: any,
+    @Body(new ZodValidationPipe(UpdateClinicalHistorySchema)) data: any,
   ) {
     return this.patientsService.updateHistory(req.user.clinicId, id, historyId, data);
   }
