@@ -38,8 +38,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Iniciar sesión con correo y contraseña' })
-  @UsePipes(new ZodValidationPipe(LoginSchema))
-  async login(@Body() loginInput: LoginDto) {
+  async login(@Body(new ZodValidationPipe(LoginSchema)) loginInput: LoginDto) {
     return this.authService.login(loginInput);
   }
 
