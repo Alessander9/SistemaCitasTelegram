@@ -64,24 +64,27 @@ export class AppointmentsController {
 
   @Post('public/book')
   @ApiOperation({ summary: 'Reservar cita desde la agenda pública' })
-  @UsePipes(new ZodValidationPipe(CreateAppointmentSchema))
-  async publicBook(@Query('clinicId') clinicId: string, @Body() data: any) {
+  async publicBook(
+    @Query('clinicId') clinicId: string,
+    @Body(new ZodValidationPipe(CreateAppointmentSchema)) data: any,
+  ) {
     return this.appointmentsService.create(clinicId, data);
   }
 
   @Post('public/otp/send')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Enviar código OTP para autocompletar datos de paciente recurrente' })
-  @UsePipes(new ZodValidationPipe(SendOtpSchema))
-  async sendOtp(@Query('clinicId') clinicId: string, @Body() body: SendOtpDto) {
+  async sendOtp(
+    @Query('clinicId') clinicId: string,
+    @Body(new ZodValidationPipe(SendOtpSchema)) body: SendOtpDto,
+  ) {
     return this.appointmentsService.sendOtp(clinicId, body);
   }
 
   @Post('public/otp/verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verificar código OTP y retornar datos del paciente' })
-  @UsePipes(new ZodValidationPipe(VerifyOtpSchema))
-  async verifyOtp(@Body() body: VerifyOtpDto) {
+  async verifyOtp(@Body(new ZodValidationPipe(VerifyOtpSchema)) body: VerifyOtpDto) {
     return this.appointmentsService.verifyOtp(body);
   }
 
@@ -101,8 +104,10 @@ export class AppointmentsController {
   @ApiBearerAuth()
   @Post()
   @ApiOperation({ summary: 'Registrar una cita internamente' })
-  @UsePipes(new ZodValidationPipe(CreateAppointmentSchema))
-  async create(@Request() req: any, @Body() data: any) {
+  async create(
+    @Request() req: any,
+    @Body(new ZodValidationPipe(CreateAppointmentSchema)) data: any,
+  ) {
     return this.appointmentsService.create(req.user.clinicId, data);
   }
 
@@ -110,11 +115,10 @@ export class AppointmentsController {
   @ApiBearerAuth()
   @Patch(':id')
   @ApiOperation({ summary: 'Reprogramar una cita' })
-  @UsePipes(new ZodValidationPipe(RescheduleAppointmentSchema))
   async update(
     @Request() req: any,
     @Param('id') id: string,
-    @Body() body: RescheduleDto,
+    @Body(new ZodValidationPipe(RescheduleAppointmentSchema)) body: RescheduleDto,
   ) {
     return this.appointmentsService.update(req.user.clinicId, id, body.dateTime);
   }
