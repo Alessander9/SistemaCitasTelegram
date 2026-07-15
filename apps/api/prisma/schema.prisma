@@ -1,0 +1,274 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Clinic {
+  id            String         @id @default(uuid())
+  name          String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  users         User[]
+  patients      Patient[]
+  professionals Professional[]
+  appointments  Appointment[]
+  treatments    Treatment[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique // e.g. "SUPER_ADMIN", "ADMIN", "RECEPCIONISTA", "PROFESIONAL", "PACIENTE"
+  description String?
+  users       User[]
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  password      String
+  isActive      Boolean        @default(true)
+  clinicId      String
+  clinic        Clinic         @relation(fields: [clinicId], references: [id])
+  roleId        String
+  role          Role           @relation(fields: [roleId], references: [id])
+  refreshTokens RefreshToken[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  // Relations to profile types (if they are professional or patient)
+  professional  Professional?
+  patient       Patient?
+  auditLogs     AuditLog[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Patient {
+  id               String            @id @default(uuid())
+  userId           String?           @unique
+  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  clinicId         String
+  clinic           Clinic            @relation(fields: [clinicId], references: [id])
+  document         String
+  firstName        String
+  lastName         String
+  birthDate        DateTime
+  sex              String
+  phone            String
+  email            String
+  address          String?
+  contactPerson    String?
+  photoUrl         String?
+  notes            String?
+  history          ClinicalHistory[]
+  treatmentPlans   TreatmentPlan[]
+  appointments     Appointment[]
+  files            File[]
+  
+  // Medical records
+  background       String?
+  allergies        String?
+  medications      String?
+  diseases         String?
+  contraindications String?
+  
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model Professional {
+  id             String                 @id @default(uuid())
+  userId         String?                @unique
+  user           User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  clinicId       String
+  clinic         Clinic                 @relation(fields: [clinicId], references: [id])
+  firstName      String
+  lastName       String
+  specialty      String
+  telegramChatId String?
+  isActive       Boolean                @default(true)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  
+  schedules    ProfessionalSchedule[]
+  holidays     Holiday[]
+  appointments Appointment[]
+  treatments   Treatment[]            @relation("ProfessionalTreatments")
+}
+
+model Treatment {
+  id                String             @id @default(uuid())
+  clinicId          String
+  clinic            Clinic             @relation(fields: [clinicId], references: [id])
+  name              String
+  description       String?
+  duration          Int // in minutes
+  price             Decimal
+  color             String             @default("#3b82f6") // Calendar color
+  recommendedSessions Int              @default(1)
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  
+  professionals     Professional[]     @relation("ProfessionalTreatments")
+  appointments      Appointment[]
+  sessions          TreatmentSession[]
+}
+
+model TreatmentPlan {
+  id            String             @id @default(uuid())
+  patientId     String
+  patient       Patient            @relation(fields: [patientId], references: [id])
+  name          String // e.g. "Dolor Lumbar"
+  totalSessions Int
+  frequency     String // e.g. "2 por semana"
+  status        String             @default("EN_PROCESO") // EN_PROCESO, FINALIZADO, SUSPENDIDO
+  sessions      TreatmentSession[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model TreatmentSession {
+  id             String        @id @default(uuid())
+  treatmentPlanId String
+  treatmentPlan  TreatmentPlan @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
+  treatmentId    String
+  treatment      Treatment     @relation(fields: [treatmentId], references: [id])
+  date           DateTime
+  professionalId String
+  notes          String?
+  evolution      String?
+  painScale      Int? // EVA scale 0-10
+  recommendations String?
+  createdAt      DateTime      @default(now())
+}
+
+model ClinicalHistory {
+  id                String   @id @default(uuid())
+  patientId         String
+  patient           Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consultationReason String
+  diagnosis         String
+  mainPain          String
+  evaScale          Int // EVA scale 0-10
+  medicalBackground String?
+  habits            String?
+  observedSigns     String?
+  initialEvaluation String?
+  therapeuticGoals  String?
+  treatmentPlanDesc String?
+  evolution         String?
+  observations      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  files             File[]
+}
+
+model Appointment {
+  id             String       @id @default(uuid())
+  clinicId       String
+  clinic         Clinic       @relation(fields: [clinicId], references: [id])
+  patientId      String
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  treatmentId    String
+  treatment      Treatment    @relation(fields: [treatmentId], references: [id])
+  dateTime       DateTime
+  duration       Int // in minutes
+  status         String       @default("RESERVADO") // RESERVADO, CONFIRMADO, ASISTIO, CANCELADO, REPROGRAMADO
+  notes          String?
+  payments       Payment[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model ProfessionalSchedule {
+  id             String       @id @default(uuid())
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  dayOfWeek      Int // 0-6 (Sunday-Saturday)
+  startTime      String // e.g. "09:00"
+  endTime        String // e.g. "21:00"
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Holiday {
+  id             String       @id @default(uuid())
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  date           DateTime
+  description    String?
+  createdAt      DateTime     @default(now())
+}
+
+model BlockedHour {
+  id          String   @id @default(uuid())
+  clinicId    String
+  dateTime    DateTime
+  duration    Int
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id            String      @id @default(uuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  amount        Decimal
+  paymentMethod String // EFECTIVO, TARJETA, TRANSFERENCIA, YAPE, PLIN, STRIPE
+  status        String      @default("COMPLETO") // COMPLETO, PARCIAL, ANTICIPO
+  notes         String?
+  createdAt     DateTime    @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  recipient String // Target email or chat ID
+  channel   String // EMAIL, TELEGRAM
+  type      String // CONFIRMACION, RECORDATORIO_24H, RECORDATORIO_2H, CANCELACION, CAMBIO_HORARIO, FINALIZACION
+  status    String   @default("PENDIENTE") // PENDIENTE, ENVIADO, FALLIDO
+  createdAt DateTime @default(now())
+}
+
+model TelegramUser {
+  id             String   @id @default(uuid())
+  telegramChatId String   @unique
+  role           String // PROFESSIONAL, PATIENT
+  targetId       String // Refers to Patient ID or Professional ID
+  createdAt      DateTime @default(now())
+}
+
+model File {
+  id                String           @id @default(uuid())
+  name              String
+  url               String
+  mimeType          String
+  size              Int
+  patientId         String?
+  patient           Patient?         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicalHistoryId String?
+  clinicalHistory   ClinicalHistory? @relation(fields: [clinicalHistoryId], references: [id], onDelete: Cascade)
+  createdAt         DateTime         @default(now())
+}
